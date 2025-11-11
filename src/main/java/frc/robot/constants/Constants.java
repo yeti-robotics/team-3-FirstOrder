@@ -39,5 +39,4 @@ public final class Constants {
     }
 
     public static final CANBus motorCANBus = CANBus.systemCore(1);
-    public static final CANBus rampCANBus = CANBus.systemCore(2);
 }
