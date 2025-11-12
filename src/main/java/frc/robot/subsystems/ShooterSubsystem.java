@@ -2,32 +2,31 @@ package frc.robot.subsystems;
 
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
+import org.littletonrobotics.junction.Logger;
 
 public class ShooterSubsystem extends SubsystemBase {
     private ShooterIO io;
     private ShooterIOInputsAutoLogged inputs;
 
-    private ShooterSubsystem(ShooterIO io) {
+    public ShooterSubsystem(ShooterIO io) {
         this.io = io;
     }
 
     @Override
     public void periodic() {
         io.updateInputs(inputs);
-        Logger.processInouts("Shooter", inputs);
+        Logger.processInputs("Shooter", inputs);
     }
 
-    public ShooterSubsystem(ShooterIO io) {
-        this.io = io;
-    }
-
-    public Command setShooter(double voltage) {
+    public Command setShooter(double feederVoltage, double shooterVoltage) {
         return runEnd(
                 () -> {
-                    io.setRollerVoltage(voltage);
+                    io.setFeederVoltage(feederVoltage);
+                    io.setShooterVoltage(shooterVoltage);
                 },
                 () -> {
-                    io.setRollerVoltage(0);
+                    io.setFeederVoltage(0);
+                    io.setShooterVoltage(0);
                 });
     }
 }
