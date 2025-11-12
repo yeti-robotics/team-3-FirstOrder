@@ -5,7 +5,6 @@
 
 package frc.robot.constants;
 
-import com.ctre.phoenix6.CANBus;
 import edu.wpi.first.wpilibj.RobotBase;
 
 /**
@@ -27,5 +26,5 @@ public final class Constants {
         REPLAY
     }
 
-    public static final CANBus motorCANBus = CANBus.systemCore(1);
+    public static final String RIO_BUS = "rio";
 }
