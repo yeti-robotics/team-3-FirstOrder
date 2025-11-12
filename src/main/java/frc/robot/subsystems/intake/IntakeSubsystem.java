@@ -1,5 +1,6 @@
 package frc.robot.subsystems.intake;
 
+import edu.wpi.first.units.measure.Angle;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
 import org.littletonrobotics.junction.Logger;
@@ -18,8 +19,8 @@ public class IntakeSubsystem extends SubsystemBase {
         Logger.processInputs("Intake", inputs);
     }
 
-    public boolean intakeSensorDetected() {
-        return inputs.intakeSensorDetected;
+    public Command moveToPosition(Angle position) {
+        return runOnce(() -> io.moveToPosition(position));
     }
 
     public double getVelocityRPM() {
@@ -28,10 +29,6 @@ public class IntakeSubsystem extends SubsystemBase {
 
     public void stopMotor() {
         io.setPower(0);
-    }
-
-    public Command lemonIsSafe() {
-        return runEnd(() -> io.setPower(0.25), () -> stopMotor()).until(this::intakeSensorDetected);
     }
 
     public Command spinManual(double velocityRPM) {
