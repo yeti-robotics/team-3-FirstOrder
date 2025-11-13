@@ -1,4 +1,4 @@
-package frc.robot.subsystems;
+package frc.robot.subsystems.shooter;
 
 import static frc.robot.constants.Constants.RIO_BUS;
 
@@ -6,6 +6,7 @@ import com.ctre.phoenix6.controls.Follower;
 import com.ctre.phoenix6.controls.VoltageOut;
 import com.ctre.phoenix6.hardware.CANrange;
 import com.ctre.phoenix6.hardware.TalonFX;
+import frc.robot.subsystems.ShooterIO;
 
 public class ShooterIOTalonFX implements ShooterIO {
     private final TalonFX primaryShooterMotor;

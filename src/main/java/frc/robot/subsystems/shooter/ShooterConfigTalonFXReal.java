@@ -1,4 +1,4 @@
-package frc.robot.subsystems;
+package frc.robot.subsystems.shooter;
 
 public class ShooterConfigTalonFXReal {
     static final int primaryShooterMotorID = 100;
