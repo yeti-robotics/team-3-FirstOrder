@@ -5,8 +5,8 @@
 
 package frc.robot;
 
-import static edu.wpi.first.wpilibj.RobotBase.isReal;
 
+import static edu.wpi.first.wpilibj.RobotBase.isReal;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.CommandScheduler;
 import org.littletonrobotics.junction.LogFileUtil;
@@ -27,31 +27,22 @@ public class Robot extends LoggedRobot {
 
     private RobotContainer robotContainer;
 
-    /**
-     * This method is run when the robot is first started up and should be used for any
-     * initialization code.
-     */
+
     public Robot() {
-        Logger.recordMetadata("ProjectName", "MyProject"); // Set a metadata value
+        Logger.recordMetadata("ProjectName", "MyProject");
 
         if (isReal()) {
-            Logger.addDataReceiver(new WPILOGWriter()); // Log to a USB stick ("/U/logs")
-            Logger.addDataReceiver(new NT4Publisher()); // Publish data to NetworkTables
+            Logger.addDataReceiver(new WPILOGWriter());
+            Logger.addDataReceiver(new NT4Publisher());
         } else {
-            setUseTiming(false); // Run as fast as possible
-            String logPath =
-                    LogFileUtil
-                            .findReplayLog(); // Pull the replay log from AdvantageScope (or prompt
-            // the user)
-            Logger.setReplaySource(new WPILOGReader(logPath)); // Read replay log
-            Logger.addDataReceiver(
-                    new WPILOGWriter(
-                            LogFileUtil.addPathSuffix(
-                                    logPath, "_sim"))); // Save outputs to a new log
+            setUseTiming(false);
+            String logPath = LogFileUtil.findReplayLog();
+            Logger.setReplaySource(new WPILOGReader(logPath));
+            Logger.addDataReceiver(new WPILOGWriter(LogFileUtil.addPathSuffix(logPath, "_sim")));
         }
 
-        Logger.start(); // Start logging! No more data receivers, replay sources, or metadata
-        // values may be added.
+        Logger.start();
+
     }
 
     @Override
