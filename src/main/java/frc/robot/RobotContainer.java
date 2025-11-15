@@ -5,9 +5,26 @@
 
 package frc.robot;
 
+import edu.wpi.first.wpilibj.DriverStation;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.button.CommandXboxController;
 import edu.wpi.first.wpilibj2.command.button.Trigger;
+import frc.robot.constants.Constants;
+import frc.robot.generated.TunerConstants;
+import frc.robot.subsystems.ShooterIO;
+import frc.robot.subsystems.drive.Drive;
+import frc.robot.subsystems.drive.GyroIO;
+import frc.robot.subsystems.drive.GyroIOPigeon2;
+import frc.robot.subsystems.drive.ModuleIO;
+import frc.robot.subsystems.drive.ModuleIOSim;
+import frc.robot.subsystems.drive.ModuleIOTalonFX;
+import frc.robot.subsystems.intake.IntakeIO;
+import frc.robot.subsystems.intake.IntakeIOSim;
+import frc.robot.subsystems.intake.IntakeSubsystem;
+import frc.robot.subsystems.shooter.ShooterIOTalonFX;
+import frc.robot.subsystems.shooter.ShooterSubsystem;
+import frc.robot.util.sim.Mechanisms;
+import org.littletonrobotics.junction.Logger;
 
 /**
  * This class is where the bulk of the robot should be declared. Since Command-based is a
@@ -19,8 +36,45 @@ public class RobotContainer {
 
     CommandXboxController primary;
 
+    // Subsystems
+    private final Drive drive;
+    private final ShooterSubsystem shooter;
+    private final IntakeSubsystem intake;
+    private final Mechanisms mechanisms;
+
     /** The container for the robot. Contains subsystems, OI devices, and commands. */
     public RobotContainer() {
+        GyroIO gyroIO = null;
+        ModuleIO flModuleIO = null;
+        ModuleIO frModuleIO = null;
+        ModuleIO blModuleIO = null;
+        ModuleIO brModuleIO = null;
+        IntakeIO intakeIO = null;
+        ShooterIO shooterIO = null;
+
+        if (Constants.currentMode == Constants.Mode.SIM) {
+            gyroIO = new GyroIOPigeon2();
+            flModuleIO = new ModuleIOSim(TunerConstants.FrontLeft);
+            frModuleIO = new ModuleIOSim(TunerConstants.FrontRight);
+            blModuleIO = new ModuleIOSim(TunerConstants.BackLeft);
+            brModuleIO = new ModuleIOSim(TunerConstants.BackRight);
+            intakeIO = new IntakeIOSim();
+            shooterIO = new ShooterIOTalonFX();
+        } else {
+            gyroIO = new GyroIOPigeon2();
+            flModuleIO = new ModuleIOTalonFX(TunerConstants.FrontLeft);
+            frModuleIO = new ModuleIOTalonFX(TunerConstants.FrontRight);
+            blModuleIO = new ModuleIOTalonFX(TunerConstants.BackLeft);
+            brModuleIO = new ModuleIOTalonFX(TunerConstants.BackRight);
+            intakeIO = new IntakeIOSim();
+            shooterIO = new ShooterIOTalonFX();
+        }
+
+        drive = new Drive(gyroIO, flModuleIO, frModuleIO, blModuleIO, brModuleIO);
+        shooter = new ShooterSubsystem(shooterIO);
+        intake = new IntakeSubsystem(intakeIO);
+        mechanisms = new Mechanisms();
+
         configureBindings();
     }
 
@@ -42,5 +96,20 @@ public class RobotContainer {
      */
     public Command getAutonomousCommand() {
         return null;
+    }
+
+    // Simulation hooks
+    public void simulationInit() {
+        // nothing for now
+    }
+
+    public void simulationPeriodic() {
+        double elevatorPos = 0.0;
+        mechanisms.publishComponentPoses(elevatorPos, elevatorPos);
+
+        Logger.recordOutput("Robot/ElevatorPos", elevatorPos);
+        Logger.recordOutput("Drive/Pose", drive.getPose());
+        Logger.recordOutput("Robot/Mode", Constants.currentMode.toString());
+        Logger.recordOutput("Robot/Disabled", DriverStation.isDisabled());
     }
 }

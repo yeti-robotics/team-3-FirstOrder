@@ -24,6 +24,10 @@ public class Mechanisms {
     public void publishComponentPoses(double realElevatorPos, double targetElevatorPos) {
         realComponentPoses = makeComponentPoses(realElevatorPos);
         targetComponentPoses = makeComponentPoses(targetElevatorPos);
+
+        // Also explicitly record to Epilogue/NT4 to ensure Akita/NT users can see them
+        Logger.recordOutput("ComponentPoses/Real", realComponentPoses);
+        Logger.recordOutput("ComponentPoses/Target", targetComponentPoses);
     }
 
     public Mechanisms() {
