@@ -2,12 +2,8 @@ package frc.robot.subsystems.climber;
 
 import static frc.robot.constants.Constants.RIO_BUS;
 
-import com.ctre.phoenix6.controls.Follower;
 import com.ctre.phoenix6.controls.PositionDutyCycle;
-import com.ctre.phoenix6.controls.PositionVoltage;
-import com.ctre.phoenix6.controls.VoltageOut;
 import com.ctre.phoenix6.hardware.TalonFX;
-import frc.robot.subsystems.climber.ClimberIO;
 
 public class ClimberIOTalonFX {
     private final TalonFX climberMotorRight;
