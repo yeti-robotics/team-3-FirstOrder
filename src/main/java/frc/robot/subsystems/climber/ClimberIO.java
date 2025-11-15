@@ -11,5 +11,5 @@ public interface ClimberIO {
 
     public default void updateInputs(ClimberIOInputs inputs) {}
 
-    public default void setClimberPosition(double position) {}
+    public default void moveToPosition(double position) {}
 }

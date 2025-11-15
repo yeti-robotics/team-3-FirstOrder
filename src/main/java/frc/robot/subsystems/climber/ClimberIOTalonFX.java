@@ -14,13 +14,8 @@ public class ClimberIOTalonFX {
         climberMotorLeft = new TalonFX(ClimberConfigIOTalonFXReal.climberMotorLeftID, RIO_BUS);
     }
 
-    public void setClimberPositionUp(double position) {
+    public void moveToPosition(double position) {
         climberMotorRight.setControl(new PositionDutyCycle(position));
         climberMotorLeft.setControl(new PositionDutyCycle(position));
-    }
-
-    public void setClimberPositionDown() {
-        climberMotorRight.setControl(new PositionDutyCycle(0));
-        climberMotorLeft.setControl(new PositionDutyCycle(0));
     }
 }
