@@ -6,12 +6,23 @@
 package frc.robot;
 
 import static edu.wpi.first.units.Units.Degrees;
+import static frc.robot.constants.Constants.Mode.REAL;
 
+import com.ctre.phoenix6.configs.CANcoderConfiguration;
+import com.ctre.phoenix6.configs.TalonFXConfiguration;
+import com.ctre.phoenix6.swerve.SwerveModuleConstants;
+import com.fasterxml.jackson.databind.ser.std.StdKeySerializers;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.button.CommandXboxController;
 import edu.wpi.first.wpilibj2.command.button.Trigger;
 import frc.robot.constants.Constants;
-import frc.robot.subsystems.climber.ClimberIOInputsAutoLogged;
+import frc.robot.generated.TunerConstants;
+import frc.robot.subsystems.ShooterIO;
+import frc.robot.subsystems.climber.ClimberIO;
+import frc.robot.subsystems.climber.ClimberIOTalonFX;
+import frc.robot.subsystems.climber.ClimberSubsystem;
+import frc.robot.subsystems.drive.*;
+import frc.robot.subsystems.intake.IntakeIO;
 import frc.robot.subsystems.intake.IntakeIOSim;
 import frc.robot.subsystems.intake.IntakeSubsystem;
 import frc.robot.subsystems.shooter.ShooterConfigTalonFXReal;
@@ -30,12 +41,42 @@ public class RobotContainer {
     public final ShooterSubsystem shooter;
     public final IntakeSubsystem intake;
     public final ClimberSubsystem climber;
+    public final Drive drivetrain;
 
     /** The container for the robot. Contains subsystems, OI devices, and commands. */
     public RobotContainer() {
-        shooter = new ShooterSubsystem(new ShooterIOTalonFX());
-        intake = new IntakeSubsystem(new IntakeIOSim());
-        climber = new ClimberSubsystem(new ClimberIOTalonFX());
+        switch(Constants.currentMode) {
+            case REAL:
+                drivetrain = new Drive(new GyroIOPigeon2(), new ModuleIOTalonFX(new SwerveModuleConstants<>()),
+                        new ModuleIOTalonFX(new SwerveModuleConstants<>()),
+                        new ModuleIOTalonFX(new SwerveModuleConstants<>()),
+                        new ModuleIOTalonFX(new SwerveModuleConstants<>()));
+                shooter = new ShooterSubsystem(new ShooterIOTalonFX());
+                intake = new IntakeSubsystem(new IntakeIOSim());
+                climber = new ClimberSubsystem(new ClimberIOTalonFX());
+                break;
+            case SIM:
+                drivetrain = new Drive(new GyroIOPigeon2(), new ModuleIOSim(new SwerveModuleConstants<>()),
+                        new ModuleIOSim(new SwerveModuleConstants<>()),
+                        new ModuleIOSim(new SwerveModuleConstants<>()),
+                        new ModuleIOSim(new SwerveModuleConstants<>()));
+                shooter = new ShooterSubsystem(new ShooterIOTalonFX());
+                intake = new IntakeSubsystem(new IntakeIOSim());
+                climber = new ClimberSubsystem(new ClimberIOTalonFX());
+                break;
+            default:
+                drivetrain = new Drive(new GyroIO() {}, new ModuleIO() {},
+                        new ModuleIO() {},
+                        new ModuleIO() {},
+                        new ModuleIO() {});
+                shooter = new ShooterSubsystem(new ShooterIO() {
+                });
+                intake = new IntakeSubsystem(new IntakeIO() {
+                });
+                climber = new ClimberSubsystem(new ClimberIO() {
+                });
+                break;
+        }
 
         configureBindings();
     }
@@ -53,6 +94,15 @@ public class RobotContainer {
      * joysticks}.
      */
     private void configureBindings() {
+        drivetrain.setDefaultCommand(
+                new edu.wpi.first.wpilibj2.command.RunCommand(
+                        () -> {
+                            double vx = -controller.getLeftY() * drivetrain.getMaxLinearSpeedMetersPerSec();
+                            double vy = -controller.getLeftX() * drivetrain.getMaxLinearSpeedMetersPerSec();
+                            double omega = -controller.getRightX() * drivetrain.getMaxAngularSpeedRadPerSec();
+                            drivetrain.runVelocity(new edu.wpi.first.math.kinematics.ChassisSpeeds(vx, vy, omega));
+                        },
+                        drivetrain));
         // binding for shooting
         controller.rightTrigger().whileTrue(shooter.setShooter(10, 10));
 
