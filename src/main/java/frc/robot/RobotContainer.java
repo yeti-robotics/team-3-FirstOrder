@@ -6,8 +6,8 @@
 package frc.robot;
 
 import static edu.wpi.first.units.Units.Degrees;
-import static frc.robot.constants.Constants.Mode.REAL;
 
+import edu.wpi.first.wpilibj.DriverStation;
 import com.ctre.phoenix6.swerve.SwerveModuleConstants;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.button.CommandXboxController;
@@ -17,22 +17,21 @@ import frc.robot.subsystems.ShooterIO;
 import frc.robot.subsystems.climber.ClimberIO;
 import frc.robot.subsystems.climber.ClimberIOTalonFX;
 import frc.robot.subsystems.climber.ClimberSubsystem;
-import frc.robot.subsystems.drive.*;
+import frc.robot.subsystems.drive.Drive;
+import frc.robot.subsystems.drive.GyroIO;
+import frc.robot.subsystems.drive.GyroIOPigeon2;
+import frc.robot.subsystems.drive.ModuleIO;
+import frc.robot.subsystems.drive.ModuleIOSim;
+import frc.robot.subsystems.drive.ModuleIOTalonFX;
 import frc.robot.subsystems.intake.IntakeIO;
 import frc.robot.subsystems.intake.IntakeIOSim;
 import frc.robot.subsystems.intake.IntakeSubsystem;
 import frc.robot.subsystems.shooter.ShooterIOTalonFX;
 import frc.robot.subsystems.shooter.ShooterSubsystem;
+import org.littletonrobotics.junction.Logger;
 
-/**
- * This class is where the bulk of the robot should be declared. Since Command-based is a
- * "declarative" paradigm, very little robot logic should actually be handled in the {@link Robot}
- * periodic methods (other than the scheduler calls). Instead, the structure of the robot (including
- * subsystems, commands, and trigger mappings) should be declared here.
- */
 public class RobotContainer {
 
-    CommandXboxController primary;
     public final ShooterSubsystem shooter;
     public final IntakeSubsystem intake;
     public final ClimberSubsystem climber;
@@ -45,22 +44,23 @@ public class RobotContainer {
                 drivetrain =
                         new Drive(
                                 new GyroIOPigeon2(),
-                                new ModuleIOTalonFX(new SwerveModuleConstants<>()),
-                                new ModuleIOTalonFX(new SwerveModuleConstants<>()),
-                                new ModuleIOTalonFX(new SwerveModuleConstants<>()),
-                                new ModuleIOTalonFX(new SwerveModuleConstants<>()));
+                                new ModuleIOTalonFX(TunerConstants.FrontLeft),
+                                new ModuleIOTalonFX(TunerConstants.FrontRight),
+                                new ModuleIOTalonFX(TunerConstants.BackLeft),
+                                new ModuleIOTalonFX(TunerConstants.BackRight));
                 shooter = new ShooterSubsystem(new ShooterIOTalonFX());
                 intake = new IntakeSubsystem(new IntakeIOSim());
                 climber = new ClimberSubsystem(new ClimberIOTalonFX());
+
                 break;
             case SIM:
                 drivetrain =
                         new Drive(
                                 new GyroIOPigeon2(),
-                                new ModuleIOSim(new SwerveModuleConstants<>()),
-                                new ModuleIOSim(new SwerveModuleConstants<>()),
-                                new ModuleIOSim(new SwerveModuleConstants<>()),
-                                new ModuleIOSim(new SwerveModuleConstants<>()));
+                                new ModuleIOSim(TunerConstants.FrontLeft),
+                                new ModuleIOSim(TunerConstants.FrontRight),
+                                new ModuleIOSim(TunerConstants.BackLeft),
+                                new ModuleIOSim(TunerConstants.BackRight));
                 shooter = new ShooterSubsystem(new ShooterIOTalonFX());
                 intake = new IntakeSubsystem(new IntakeIOSim());
                 climber = new ClimberSubsystem(new ClimberIOTalonFX());
@@ -111,23 +111,14 @@ public class RobotContainer {
                                     new edu.wpi.first.math.kinematics.ChassisSpeeds(vx, vy, omega));
                         },
                         drivetrain));
-        // binding for shooting
         controller.rightTrigger().whileTrue(shooter.setShooter(10, 10));
 
-        // binding for dropping ground intake and running intake motor
-        controller
-                .leftBumper()
-                .onTrue(intake.moveToPosition(Degrees.of(90)).alongWith(intake.spinManual(10)));
+        controller.leftBumper().whileTrue(intake.moveToPositionAndSpin(Degrees.of(90), 10));
 
-        // binding for stowing intake and stopping intake motor
-        controller
-                .rightBumper()
-                .onTrue(intake.moveToPosition(Degrees.of(0)).alongWith(intake.spinManual(0)));
+        controller.rightBumper().whileTrue(intake.moveToPositionAndSpin(Degrees.of(0), 0));
 
-        // binding for unjamming
         controller.y().whileTrue(intake.spinManual(-10));
 
-        // binding for climber up
         controller.a().onTrue(climber.moveToPosition(1));
     }
 
@@ -138,5 +129,16 @@ public class RobotContainer {
      */
     public Command getAutonomousCommand() {
         return null;
+    }
+
+    // Simulation hooks
+    public void simulationInit() {
+        // nothing for now
+    }
+
+    public void simulationPeriodic() {
+        Logger.recordOutput("Drive/Pose", drivetrain.getPose());
+        Logger.recordOutput("Robot/Mode", Constants.currentMode.toString());
+        Logger.recordOutput("Robot/Disabled", DriverStation.isDisabled());
     }
 }
