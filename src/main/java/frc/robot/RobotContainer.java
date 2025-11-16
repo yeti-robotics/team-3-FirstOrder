@@ -11,8 +11,10 @@ import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.button.CommandXboxController;
 import edu.wpi.first.wpilibj2.command.button.Trigger;
 import frc.robot.constants.Constants;
+import frc.robot.subsystems.climber.ClimberIOInputsAutoLogged;
 import frc.robot.subsystems.intake.IntakeIOSim;
 import frc.robot.subsystems.intake.IntakeSubsystem;
+import frc.robot.subsystems.shooter.ShooterConfigTalonFXReal;
 import frc.robot.subsystems.shooter.ShooterIOTalonFX;
 import frc.robot.subsystems.shooter.ShooterSubsystem;
 
@@ -27,11 +29,13 @@ public class RobotContainer {
     CommandXboxController primary;
     public final ShooterSubsystem shooter;
     public final IntakeSubsystem intake;
+    public final ClimberSubsystem climber;
 
     /** The container for the robot. Contains subsystems, OI devices, and commands. */
     public RobotContainer() {
         shooter = new ShooterSubsystem(new ShooterIOTalonFX());
         intake = new IntakeSubsystem(new IntakeIOSim());
+        climber = new ClimberSubsystem(new ClimberIOTalonFX());
 
         configureBindings();
     }
@@ -63,7 +67,14 @@ public class RobotContainer {
                 .onTrue(intake.moveToPosition(Degrees.of(0)).alongWith(intake.spinManual(0)));
 
         // binding for unjamming
-        controller.y().whileTrue(intake.spinManual(-10));
+        controller
+                .y()
+                .whileTrue(intake.spinManual(-10));
+
+        //binding for climber up
+        controller
+                .a()
+                .onTrue(climber.moveToPosition(1));
     }
 
     /**
