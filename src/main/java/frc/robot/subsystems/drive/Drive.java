@@ -171,119 +171,62 @@ public class Drive extends SubsystemBase {
 
     @Override
     public void periodic() {
-        try {
-            odometryLock.lock(); // Prevents odometry updates while reading data
-            gyroIO.updateInputs(gyroInputs);
-            Logger.processInputs("Drive/Gyro", gyroInputs);
-            for (var module : modules) {
-                module.periodic();
-            }
-            odometryLock.unlock();
-
-            // Stop moving when disabled
-            if (DriverStation.isDisabled()) {
-                for (var module : modules) {
-                    module.stop();
-                }
-            }
-
-            // Log empty setpoint states when disabled
-            if (DriverStation.isDisabled()) {
-                Logger.recordOutput("SwerveStates/Setpoints", new SwerveModuleState[] {});
-                Logger.recordOutput("SwerveStates/SetpointsOptimized", new SwerveModuleState[] {});
-            }
-
-            // Update odometry
-            // Determine a safe sample count as the minimum number of samples available across all
-            // modules and the gyro odometry arrays. This avoids indexing into arrays that are shorter
-            // than others when CAN frames are stale or were not produced in-sync.
-            int safeSampleCount = Integer.MAX_VALUE;
-
-            // Collect per-module sample lengths for diagnostics
-            int[] moduleTimestampLens = new int[modules.length];
-            int[] modulePositionsLens = new int[modules.length];
-            for (int m = 0; m < modules.length; m++) {
-                double[] ts = modules[m].getOdometryTimestamps();
-                SwerveModulePosition[] pos = modules[m].getOdometryPositions();
-                int tsLen = ts == null ? 0 : ts.length;
-                int posLen = pos == null ? 0 : pos.length;
-                moduleTimestampLens[m] = tsLen;
-                modulePositionsLens[m] = posLen;
-                safeSampleCount = Math.min(safeSampleCount, Math.min(tsLen, posLen));
-            }
-
-            // Also consider gyro odometry arrays if connected
-            int gyroTsLen =
-                    gyroInputs.odometryYawTimestamps == null
-                            ? 0
-                            : gyroInputs.odometryYawTimestamps.length;
-            int gyroPosLen =
-                    gyroInputs.odometryYawPositions == null
-                            ? 0
-                            : gyroInputs.odometryYawPositions.length;
-            if (gyroInputs.connected) {
-                safeSampleCount = Math.min(safeSampleCount, Math.min(gyroTsLen, gyroPosLen));
-            }
-
-            // If there are no consistent samples across all sources, skip odometry update and log
-            // diagnostics so the issue is visible in Akita/NT4.
-            if (safeSampleCount <= 0 || safeSampleCount == Integer.MAX_VALUE) {
-                Logger.recordOutput("Drive/Odometry/SampleCount", 0);
-                // Log per-module sizes to help debug which module(s) are stale
-                for (int m = 0; m < modules.length; m++) {
-                    Logger.recordOutput(
-                            "Drive/Odometry/Module" + m + "/Timestamps", moduleTimestampLens[m]);
-                    Logger.recordOutput(
-                            "Drive/Odometry/Module" + m + "/Positions", modulePositionsLens[m]);
-                }
-                Logger.recordOutput("Drive/Odometry/GyroTimestamps", gyroTsLen);
-                Logger.recordOutput("Drive/Odometry/GyroPositions", gyroPosLen);
-            } else {
-                // Process the minimum number of samples available across all sources
-                double[] anyTimestamps = modules[0].getOdometryTimestamps();
-                for (int i = 0; i < safeSampleCount; i++) {
-                    // Read wheel positions and deltas from each module
-                    SwerveModulePosition[] modulePositions = new SwerveModulePosition[4];
-                    SwerveModulePosition[] moduleDeltas = new SwerveModulePosition[4];
-                    for (int moduleIndex = 0; moduleIndex < 4; moduleIndex++) {
-                        SwerveModulePosition[] posArray = modules[moduleIndex].getOdometryPositions();
-                        modulePositions[moduleIndex] = posArray[i];
-                        moduleDeltas[moduleIndex] =
-                                new SwerveModulePosition(
-                                        modulePositions[moduleIndex].distanceMeters
-                                                - lastModulePositions[moduleIndex].distanceMeters,
-                                        modulePositions[moduleIndex].angle);
-                        lastModulePositions[moduleIndex] = modulePositions[moduleIndex];
-                    }
-
-                    // Update gyro angle
-                    if (gyroInputs.connected) {
-                        // Use the real gyro angle
-                        rawGyroRotation = gyroInputs.odometryYawPositions[i];
-                    } else {
-                        // Use the angle delta from the kinematics and module deltas
-                        Twist2d twist = kinematics.toTwist2d(moduleDeltas);
-                        rawGyroRotation = rawGyroRotation.plus(new Rotation2d(twist.dtheta));
-                    }
-
-                    // Apply update (use the timestamps from whichever module provided them; they should
-                    // be aligned across modules when safeSampleCount > 0)
-                    poseEstimator.updateWithTime(anyTimestamps[i], rawGyroRotation, modulePositions);
-                }
-
-                // Also record how many samples were used this cycle for diagnostics
-                Logger.recordOutput("Drive/Odometry/SampleCount", safeSampleCount);
-            }
-
-            // Update gyro alert
-            gyroDisconnectedAlert.set(
-                    !gyroInputs.connected && Constants.currentMode != Constants.Mode.SIM);
-        } catch (Throwable t) {
-            // Log the exception to Epilogue/NT4 and to console, but do not rethrow so the robot
-            // main loop keeps running.
-            Logger.recordOutput("Drive/PeriodicException", t.toString());
-            t.printStackTrace();
+        odometryLock.lock(); // Prevents odometry updates while reading data
+        gyroIO.updateInputs(gyroInputs);
+        Logger.processInputs("Drive/Gyro", gyroInputs);
+        for (var module : modules) {
+            module.periodic();
         }
+        odometryLock.unlock();
+
+        // Stop moving when disabled
+        if (DriverStation.isDisabled()) {
+            for (var module : modules) {
+                module.stop();
+            }
+        }
+
+        // Log empty setpoint states when disabled
+        if (DriverStation.isDisabled()) {
+            Logger.recordOutput("SwerveStates/Setpoints", new SwerveModuleState[] {});
+            Logger.recordOutput("SwerveStates/SetpointsOptimized", new SwerveModuleState[] {});
+        }
+
+        // Update odometry
+        double[] sampleTimestamps =
+                modules[0].getOdometryTimestamps(); // All signals are sampled together
+        int sampleCount = sampleTimestamps.length;
+        for (int i = 0; i < sampleCount; i++) {
+            // Read wheel positions and deltas from each module
+            SwerveModulePosition[] modulePositions = new SwerveModulePosition[4];
+            SwerveModulePosition[] moduleDeltas = new SwerveModulePosition[4];
+            for (int moduleIndex = 0; moduleIndex < 4; moduleIndex++) {
+                modulePositions[moduleIndex] = modules[moduleIndex].getOdometryPositions()[i];
+                moduleDeltas[moduleIndex] =
+                        new SwerveModulePosition(
+                                modulePositions[moduleIndex].distanceMeters
+                                        - lastModulePositions[moduleIndex].distanceMeters,
+                                modulePositions[moduleIndex].angle);
+                lastModulePositions[moduleIndex] = modulePositions[moduleIndex];
+            }
+
+            // Update gyro angle
+            if (gyroInputs.connected) {
+                // Use the real gyro angle
+                rawGyroRotation = gyroInputs.odometryYawPositions[i];
+            } else {
+                // Use the angle delta from the kinematics and module deltas
+                Twist2d twist = kinematics.toTwist2d(moduleDeltas);
+                rawGyroRotation = rawGyroRotation.plus(new Rotation2d(twist.dtheta));
+            }
+
+            // Apply update
+            poseEstimator.updateWithTime(sampleTimestamps[i], rawGyroRotation, modulePositions);
+        }
+
+        // Update gyro alert
+        gyroDisconnectedAlert.set(
+                !gyroInputs.connected && Constants.currentMode != Constants.Mode.SIM);
     }
 
     /**

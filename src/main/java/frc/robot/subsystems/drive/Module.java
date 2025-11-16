@@ -22,7 +22,6 @@ import edu.wpi.first.math.kinematics.SwerveModuleState;
 import edu.wpi.first.math.util.Units;
 import edu.wpi.first.wpilibj.Alert;
 import edu.wpi.first.wpilibj.Alert.AlertType;
-import edu.wpi.first.wpilibj.Timer;
 import org.littletonrobotics.junction.Logger;
 
 public class Module {
@@ -37,7 +36,6 @@ public class Module {
     private final Alert turnDisconnectedAlert;
     private final Alert turnEncoderDisconnectedAlert;
     private SwerveModulePosition[] odometryPositions = new SwerveModulePosition[] {};
-    private double lastOdometryTimestamp = 0.0;
 
     public Module(
             ModuleIO io,
@@ -72,19 +70,6 @@ public class Module {
             double positionMeters = inputs.odometryDrivePositionsRad[i] * constants.WheelRadius;
             Rotation2d angle = inputs.odometryTurnPositions[i];
             odometryPositions[i] = new SwerveModulePosition(positionMeters, angle);
-        }
-
-        // Record diagnostics about odometry timestamp freshness
-        if (sampleCount > 0) {
-            lastOdometryTimestamp = inputs.odometryTimestamps[sampleCount - 1];
-            double age = Timer.getFPGATimestamp() - lastOdometryTimestamp;
-            Logger.recordOutput(
-                    "Drive/Module" + index + "/LastOdometryTimestamp", lastOdometryTimestamp);
-            Logger.recordOutput("Drive/Module" + index + "/OdometryAgeSeconds", age);
-        } else {
-            Logger.recordOutput("Drive/Module" + index + "/LastOdometryTimestamp", 0.0);
-            Logger.recordOutput(
-                    "Drive/Module" + index + "/OdometryAgeSeconds", Double.POSITIVE_INFINITY);
         }
 
         // Update alerts
