@@ -9,7 +9,7 @@ public class IntakeSubsystem extends SubsystemBase {
     private IntakeIO io;
     private IntakeIOInputsAutoLogged inputs;
 
-    private IntakeSubsystem(IntakeIO io) {
+    public IntakeSubsystem(IntakeIO io) {
         this.io = io;
     }
 
