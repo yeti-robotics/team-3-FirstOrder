@@ -51,4 +51,10 @@ public class IntakeSubsystem extends SubsystemBase {
     public Command spinManual(double velocityRPM) {
         return runEnd(() -> io.setPower(velocityRPM), () -> stopMotor());
     }
+
+    public Command moveToPositionAndSpin(Angle position, double velocityRPM) {
+        Command setPos = runOnce(() -> io.moveToPosition(position));
+        Command spin = runEnd(() -> io.setPower(velocityRPM), () -> stopMotor());
+        return setPos.andThen(spin);
+    }
 }
